@@ -2,7 +2,6 @@ server {
     listen {{ .interface }}:{{ .port }} default_server;
 
     include /etc/nginx/includes/server_params.conf;
-    include /etc/nginx/includes/proxy_params.conf;
 
     # File Browser builds its URLs from the site root, which is the wrong place
     # when Home Assistant hands it out from an Ingress path instead. That path
@@ -50,6 +49,11 @@ server {
         {{ else }}
         proxy_set_header X-Ingress-User "";
         {{ end }}
+
+        # proxy_params.conf is included here rather than at server level:
+        # a proxy_set_header of this location's own would otherwise drop
+        # every inherited one, including Host.
+        include /etc/nginx/includes/proxy_params.conf;
 
         proxy_pass http://backend;
     }

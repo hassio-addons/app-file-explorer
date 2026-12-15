@@ -7,7 +7,6 @@ server {
     {{ end }}
 
     include /etc/nginx/includes/server_params.conf;
-    include /etc/nginx/includes/proxy_params.conf;
 
     proxy_redirect off;
 
@@ -24,6 +23,11 @@ server {
     # can claim to be somebody.
     location / {
         proxy_set_header X-Ingress-User "";
+
+        # proxy_params.conf is included here rather than at server level:
+        # a proxy_set_header of this location's own would otherwise drop
+        # every inherited one, including Host.
+        include /etc/nginx/includes/proxy_params.conf;
 
         proxy_pass http://backend;
     }

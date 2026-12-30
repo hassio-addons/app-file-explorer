@@ -7,6 +7,7 @@
 declare api_log_levels
 declare auto_login
 declare log_levels
+declare migrate
 declare password
 
 # Everything File Browser keeps of its own lives here: the database with the
@@ -69,10 +70,28 @@ case "$(bashio::string.lower "$(bashio::config 'log_level' 'info')")" in
         ;;
 esac
 
+# Version 2 of File Browser keeps its data in another kind of database, and
+# imports the old one if it is told where that is. It refuses to start when
+# that file is not there, so it is only told when there is something to import,
+# and no longer once that has been done.
+migrate=false
+if bashio::fs.file_exists /data/filebrowser/database.db \
+    && [[ ! -s /data/filebrowser/filebrowser.sqlite ]];
+then
+    bashio::log.info "Importing the accounts, settings and shares into the new database..."
+    bashio::log.notice
+    bashio::log.notice "API tokens made before this update no longer work, since"
+    bashio::log.notice "File Browser did not sign them safely. If you use WebDAV"
+    bashio::log.notice "or the API, please make a new token in File Browser."
+    bashio::log.notice
+    migrate=true
+fi
+
 bashio::var.json \
     api_log_levels "${api_log_levels}" \
     auto_login "^${auto_login}" \
     log_levels "${log_levels}" \
+    migrate "^${migrate}" \
     | tempio \
         -template /etc/filebrowser/config.gtpl \
         -out /etc/filebrowser/config.yaml

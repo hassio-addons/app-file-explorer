@@ -7,7 +7,6 @@ server {
     {{ end }}
 
     include /etc/nginx/includes/server_params.conf;
-    include /etc/nginx/includes/proxy_params.conf;
 
     proxy_redirect off;
 
@@ -23,6 +22,9 @@ server {
     # signs people in with is blanked, so that nothing arriving on this port
     # can claim to be somebody.
     location / {
+        # In here rather than above, since NGINX forgets about every header set
+        # above as soon as a location sets one of its own.
+        include /etc/nginx/includes/proxy_params.conf;
         proxy_set_header X-Ingress-User "";
 
         proxy_pass http://backend;

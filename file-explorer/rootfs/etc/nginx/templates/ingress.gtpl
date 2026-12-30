@@ -2,7 +2,6 @@ server {
     listen {{ .interface }}:{{ .port }} default_server;
 
     include /etc/nginx/includes/server_params.conf;
-    include /etc/nginx/includes/proxy_params.conf;
 
     # File Browser builds its URLs from the site root, which is the wrong place
     # when Home Assistant hands it out from an Ingress path instead. That path
@@ -36,6 +35,14 @@ server {
     location / {
         allow   172.30.32.2;
         deny    all;
+
+        # In here rather than above, since NGINX forgets about every header set
+        # above as soon as a location sets one of its own.
+        include /etc/nginx/includes/proxy_params.conf;
+
+        # The address of Home Assistant is shared with every other app that
+        # has a panel, so the session is kept to the path of this one.
+        proxy_cookie_path / $http_x_ingress_path/;
 
         {{ if .auto_login }}
         # Home Assistant has already established who is asking by the time a

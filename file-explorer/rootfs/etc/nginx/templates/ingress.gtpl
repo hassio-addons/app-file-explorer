@@ -3,6 +3,9 @@ server {
 
     include /etc/nginx/includes/server_params.conf;
 
+    # Home Assistant compresses for the browser, and would unpack this first.
+    gzip off;
+
     # File Browser builds its URLs from the site root, which is the wrong place
     # when Home Assistant hands it out from an Ingress path instead. That path
     # is only known per request, so it is written into the page on the way
@@ -14,15 +17,15 @@ server {
     # router, the API calls and the event stream are all resolved against. The
     # megabytes of JavaScript behind them are never touched.
     sub_filter_once off;
-    sub_filter '"/public/static/' '"$http_x_ingress_path/public/static/';
-    sub_filter '"baseURL":"/"' '"baseURL":"$http_x_ingress_path/"';
+    sub_filter '"/public/static/' '"$ingress_prefix/public/static/';
+    sub_filter '"baseURL":"/"' '"baseURL":"$ingress_prefix/"';
 
     # A small script goes into the page as well, for the two things an Ingress
     # panel needs that a plain browser tab does not; it explains itself. It is
     # served from below, as a file of its own, because File Browser's content
     # security policy admits scripts from its own origin and from nowhere
     # else, and an inline one would need the nonce it mints per page.
-    sub_filter '</head>' '<script src="$http_x_ingress_path/ingress.js"></script></head>';
+    sub_filter '</head>' '<script src="$ingress_prefix/ingress.js"></script></head>';
 
     location = /ingress.js {
         allow   172.30.32.2;
@@ -42,7 +45,7 @@ server {
 
         # The address of Home Assistant is shared with every other app that
         # has a panel, so the session is kept to the path of this one.
-        proxy_cookie_path / $http_x_ingress_path/;
+        proxy_cookie_path / $ingress_prefix/;
 
         {{ if .auto_login }}
         # Home Assistant has already established who is asking by the time a

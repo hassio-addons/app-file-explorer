@@ -10,8 +10,6 @@ server {
 
     include /etc/nginx/includes/server_params.conf;
 
-    proxy_redirect off;
-
     {{ if .ssl }}
     include /etc/nginx/includes/ssl_params.conf;
 
@@ -27,6 +25,7 @@ server {
         # In here rather than above, since NGINX forgets about every header set
         # above as soon as a location sets one of its own.
         include /etc/nginx/includes/proxy_params.conf;
+        proxy_set_header X-Forwarded-Host $http_host;
         proxy_set_header X-Ingress-User "";
 
         proxy_pass http://backend;

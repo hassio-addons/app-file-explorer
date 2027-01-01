@@ -42,6 +42,7 @@ server {
         # In here rather than above, since NGINX forgets about every header set
         # above as soon as a location sets one of its own.
         include /etc/nginx/includes/proxy_params.conf;
+        proxy_set_header X-Forwarded-Host $http_host;
 
         # The address of Home Assistant is shared with every other app that
         # has a panel, so the session is kept to the path of this one.
@@ -51,7 +52,7 @@ server {
         # Home Assistant has already established who is asking by the time a
         # request reaches Ingress, so File Browser is told to accept that, and
         # each person gets an account of their own. The name is worked out from
-        # the Home Assistant user by the maps in nginx.conf.
+        # the Home Assistant user by the maps in upstream.conf.
         #
         # The header is private to this app. Setting it here replaces any copy
         # that arrived with the request, so nothing a browser sends can land

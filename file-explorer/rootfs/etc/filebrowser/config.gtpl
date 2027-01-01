@@ -98,6 +98,14 @@ server:
       config:
         defaultEnabled: true
         defaultPermissions: *everything
+    # Any directories added with the "extra_sources" option.
+{{- range .extra_sources }}
+    - path: {{ .path | toJson }}
+      name: {{ .name | toJson }}
+      config:
+        defaultEnabled: true
+        defaultPermissions: *everything
+{{- end }}
 
 auth:
   methods:

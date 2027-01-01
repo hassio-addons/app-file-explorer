@@ -6,9 +6,14 @@
 # ==============================================================================
 declare api_log_levels
 declare auto_login
+declare extra_sources
 declare log_levels
 declare migrate
+declare name
 declare password
+declare path
+declare -A names=()
+declare -A paths=()
 
 # Everything File Browser keeps of its own lives here: the database with the
 # accounts, settings and shares, and the cache with the thumbnails and the
@@ -70,6 +75,49 @@ case "$(bashio::string.lower "$(bashio::config 'log_level' 'info')")" in
         ;;
 esac
 
+# Directories to show as sources of their own, such as a drive mounted inside
+# the media directory. File Browser works out the space of a source from the
+# disk it sits on, so a drive inside "media" would otherwise show the size of
+# the disk Home Assistant lives on.
+extra_sources=$(bashio::jq "$(bashio::app.config)" '.extra_sources // []')
+
+# File Browser drops one of the two when a name or a directory is used twice,
+# which could be one of the Home Assistant directories. And nothing outside of
+# those directories is meant to be managed, like the data of this app itself.
+# A directory that is not there is fine: that drive may be plugged in later.
+for name in config local_apps app_configs backup media share ssl; do
+    names["${name}"]=1
+    paths["/${name}"]=1
+done
+
+while IFS=$'\t' read -r name path; do
+    if bashio::var.is_empty "${name}" || [[ -n "${names["${name}"]:-}" ]]; then
+        bashio::exit.nok \
+            "Every source in 'extra_sources' needs a name of its own, and" \
+            "'${name}' is empty or already in use."
+    fi
+    names["${name}"]=1
+
+    # Follow links, if it is there, and drop any slashes that are not needed
+    if [[ -e "${path}" ]]; then
+        path=$(realpath "${path}")
+    fi
+    path=$(tr -s '/' <<< "${path}")
+    path="${path%/}"
+    if [[ ! "${path}" =~ ^/(config|local_apps|app_configs|backup|media|share|ssl)(/|$) ]] \
+        || [[ "${path}/" == *"/../"* ]];
+    then
+        bashio::exit.nok \
+            "The path of '${name}' in 'extra_sources' must be a directory inside" \
+            "one of the Home Assistant directories, like /media/usb-drive."
+    fi
+    if [[ -n "${paths["${path}"]:-}" ]]; then
+        bashio::exit.nok \
+            "The path of '${name}' in 'extra_sources' is already in use."
+    fi
+    paths["${path}"]=1
+done < <(bashio::jq "${extra_sources}" '.[] | [.name, .path] | join("\t")')
+
 # Version 2 of File Browser keeps its data in another kind of database, and
 # imports the old one if it is told where that is. It refuses to start when
 # that file is not there, so it is only told when there is something to import,
@@ -90,6 +138,7 @@ fi
 bashio::var.json \
     api_log_levels "${api_log_levels}" \
     auto_login "^${auto_login}" \
+    extra_sources "^${extra_sources}" \
     log_levels "${log_levels}" \
     migrate "^${migrate}" \
     | tempio \

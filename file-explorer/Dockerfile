@@ -1,4 +1,4 @@
-ARG BUILD_FROM=ghcr.io/hassio-addons/base:21.0.8
+ARG BUILD_FROM=ghcr.io/hassio-addons/base:22.1.0
 # hadolint ignore=DL3006
 FROM ${BUILD_FROM}
 
@@ -7,7 +7,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 # Setup base
 ARG BUILD_ARCH=amd64
-ARG FILEBROWSER_VERSION="v1.5.8-stable"
+ARG FILEBROWSER_VERSION="v2.1.1-stable"
 
 # FileBrowser Quantum publishes a single static binary per architecture, with
 # the web frontend built in. It is compiled against musl, which is what makes
@@ -19,7 +19,7 @@ ARG FILEBROWSER_VERSION="v1.5.8-stable"
 RUN \
     apk add --no-cache \
         mailcap=2.1.54-r0 \
-        nginx=1.30.4-r1 \
+        nginx=1.30.9-r0 \
     \
     && if [[ "${BUILD_ARCH}" = "aarch64" ]]; then ARCH="arm64"; fi \
     && if [[ "${BUILD_ARCH}" = "amd64" ]]; then ARCH="amd64"; fi \

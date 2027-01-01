@@ -154,10 +154,9 @@ sits on, and a link to a folder inside a source shows the same numbers as the
 source. A drive mounted inside `media` therefore shows the size of the disk
 Home Assistant lives on, until it is a source of its own.
 
-The path has to be somewhere this app can see, so inside one of the
-directories above. New accounts get the extra sources straight away; an
-account that already exists gets one added from the user management page in
-File Browser's settings.
+The path has to be inside one of the directories above, and every name and path
+can only be used once. Everyone gets the extra sources, also those who already
+have an account.
 
 ### Option: `ssl`
 
@@ -175,6 +174,9 @@ Leave this off when something else in front of this app, such as the
 The certificate file to use for SSL.
 
 **Note**: _The file MUST be stored in `/ssl/`, which is the default_
+
+A renewed certificate, like the ones from Let's Encrypt, is used within an hour.
+There is no need to restart the app for that.
 
 ### Option: `keyfile`
 
@@ -207,6 +209,9 @@ password: the password field carries an API token instead, and the username
 does not matter. Make one under "API Tokens" on your profile page in File
 Browser, which works just as well from the panel, and keep to the plain token;
 the customized kind is longer than some WebDAV clients can handle.
+
+API tokens made with version 1 of File Browser do not work anymore, since that
+version did not sign them safely. Make a new one to replace them.
 
 ## About Ingress and File Browser
 

@@ -1,5 +1,5 @@
 ---
-server:
+http:
   # Only ever listen on loopback; NGINX is what faces Ingress and the network.
   listen: "127.0.0.1"
   port: 48080
@@ -9,10 +9,26 @@ server:
   # here.
   baseURL: "/"
 
+  # Who is really asking is in the headers NGINX sets, and over Ingress, in
+  # what Home Assistant handed to NGINX. File Browser locks out an address
+  # after too many failed logins, which would be everybody at once if it only
+  # ever saw NGINX.
+  trustProxyHeaders: true
+  trustedProxies:
+    - "127.0.0.1"
+    - "172.30.32.2"
+
+server:
   # Accounts, settings and shares live in the database. The cache holds the
   # thumbnails and the search index, both of which are rebuilt from the files
   # themselves, which is why it is left out of backups.
-  database: "/data/filebrowser/database.db"
+  database:
+    path: "/data/filebrowser/filebrowser.sqlite"
+    {{ if .migrate }}
+    # What File Browser kept its data in before version 2, which it imports
+    # once, on its first start. The old file is left as it is.
+    migrateFrom: "/data/filebrowser/database.db"
+    {{ end }}
   cacheDir: "/data/filebrowser/cache"
 
   # Updates to this app arrive through the Home Assistant app store, so the
@@ -27,13 +43,21 @@ server:
 
   # The Home Assistant directories, each as a source of its own, so that the
   # sidebar reads the way the rest of Home Assistant names them. Every account
-  # gets all of them; what somebody may do inside them is a per-account
-  # permission, settled below and adjustable from the settings pages.
+  # gets all of them, and may do anything inside them: whoever can open this
+  # app has been let in by Home Assistant to manage the files of the
+  # installation. An administrator can trim that per account and per source
+  # from the settings pages.
   sources:
     - path: "/config"
       name: "config"
       config:
         defaultEnabled: true
+        defaultPermissions: &everything
+          view: true
+          download: true
+          modify: true
+          create: true
+          delete: true
         # Home Assistant unpacks Python packages into "deps", and Python leaves
         # its bytecode in "__pycache__". Both are thousands of files nobody is
         # looking for, which would fill the search results with noise and the
@@ -48,42 +72,50 @@ server:
       name: "local_apps"
       config:
         defaultEnabled: true
+        defaultPermissions: *everything
     - path: "/app_configs"
       name: "app_configs"
       config:
         defaultEnabled: true
+        defaultPermissions: *everything
     - path: "/backup"
       name: "backup"
       config:
         defaultEnabled: true
+        defaultPermissions: *everything
     - path: "/media"
       name: "media"
       config:
         defaultEnabled: true
+        defaultPermissions: *everything
     - path: "/share"
       name: "share"
       config:
         defaultEnabled: true
+        defaultPermissions: *everything
     - path: "/ssl"
       name: "ssl"
       config:
         defaultEnabled: true
+        defaultPermissions: *everything
     # Any directories added with the "extra_sources" option.
 {{- range .extra_sources }}
     - path: {{ .path | toJson }}
       name: {{ .name | toJson }}
       config:
         defaultEnabled: true
+        defaultPermissions: *everything
 {{- end }}
 
 auth:
-  # The account behind the password login, and the one name Ingress is never
-  # allowed to sign in as; see the maps in the NGINX configuration. Its
-  # password comes in through the environment, from the "password" option.
-  adminUsername: "admin"
   methods:
     password:
       enabled: true
+      # The account behind the password login, and the one name Ingress is
+      # never allowed to sign in as; see the maps in the NGINX configuration.
+      # Its password comes in through the environment, from the "password"
+      # option.
+      adminUsername: "admin"
     # Home Assistant has established who is asking long before a request
     # reaches this app. Over Ingress, NGINX passes that on in a header of its
     # own, which File Browser takes as the account to sign in, creating it the
@@ -101,16 +133,10 @@ frontend:
 
 userDefaults:
   account:
-    # Everybody who can open this app has been let in by Home Assistant to
-    # manage the files of the installation, so an account made for them gets
-    # the run of the place. These are the defaults for a new account; an
-    # administrator can trim them per account afterwards.
+    # What a new account may do besides handling files, which is settled per
+    # source above. An administrator can trim these per account afterwards.
     permissions:
       api: true
       admin: true
-      modify: true
       share: true
       realtime: true
-      delete: true
-      create: true
-      download: true

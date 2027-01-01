@@ -55,11 +55,11 @@ fi
 log_levels="info|warning|error|fatal"
 api_log_levels="warning|error|fatal"
 case "$(bashio::string.lower "$(bashio::config 'log_level' 'info')")" in
-    trace|debug)
+    trace | debug)
         log_levels="debug|info|warning|error|fatal"
         api_log_levels="info|warning|error|fatal"
         ;;
-    info|notice)
+    info | notice)
         log_levels="info|warning|error|fatal"
         ;;
     warning)
@@ -105,7 +105,7 @@ while IFS=$'\t' read -r name path; do
     path=$(tr -s '/' <<< "${path}")
     path="${path%/}"
     if [[ ! "${path}" =~ ^/(config|local_apps|app_configs|backup|media|share|ssl)(/|$) ]] \
-        || [[ "${path}/" == *"/../"* ]];
+        || [[ "${path}/" == *"/../"* ]]
     then
         bashio::exit.nok \
             "The path of '${name}' in 'extra_sources' must be a directory inside" \
@@ -124,7 +124,7 @@ done < <(bashio::jq "${extra_sources}" '.[] | [.name, .path] | join("\t")')
 # and no longer once that has been done.
 migrate=false
 if bashio::fs.file_exists /data/filebrowser/database.db \
-    && [[ ! -s /data/filebrowser/filebrowser.sqlite ]];
+    && [[ ! -s /data/filebrowser/filebrowser.sqlite ]]
 then
     bashio::log.info "Importing the accounts, settings and shares into the new database..."
     bashio::log.notice
@@ -151,7 +151,7 @@ if bashio::var.true "${auto_login}"; then
         "user gets a File Browser account of their own."
 
     if ! bashio::config.has_value 'password' \
-        && bashio::var.has_value "$(bashio::app.port 80)";
+        && bashio::var.has_value "$(bashio::app.port 80)"
     then
         bashio::log.notice
         bashio::log.notice "The published port asks for a login, but there is"
